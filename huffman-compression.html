@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Compression - Huffman Coding</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-section label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.2);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1em;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-compress {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-compress:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-clear {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-clear:hover {
+            background: #e0e0e0;
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .result-section {
+            margin-bottom: 30px;
+        }
+
+        .result-section h2 {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #f0f0f0;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .char-cell {
+            font-family: 'Courier New', monospace;
+            background: #f0f0f0;
+            padding: 8px 12px;
+            border-radius: 3px;
+            font-weight: 600;
+        }
+
+        .code-cell {
+            font-family: 'Courier New', monospace;
+            background: #e8f4f8;
+            color: #d9534f;
+            padding: 8px 12px;
+            border-radius: 3px;
+            font-weight: 600;
+        }
+
+        .info-box {
+            background: #e8f4f8;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px 20px;
+        }
+
+        .empty-state svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📧 Email Compression</h1>
+            <p>Using Huffman Coding Algorithm</p>
+        </div>
+
+        <div class="content">
+            <div class="input-section">
+                <label for="emailInput">Paste your email or text here:</label>
+                <textarea id="emailInput" placeholder="Enter text to compress..."></textarea>
+                <div class="button-group">
+                    <button class="btn-compress" onclick="compressEmail()">Compress</button>
+                    <button class="btn-clear" onclick="clearAll()">Clear</button>
+                </div>
+            </div>
+
+            <div class="results" id="results">
+                <!-- Statistics Section -->
+                <div class="result-section">
+                    <h2>📊 Compression Statistics</h2>
+                    <div class="stats">
+                        <div class="stat-box">
+                            <div class="stat-label">Original Size</div>
+                            <div class="stat-value"><span id="originalSize">0</span> bits</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Compressed Size</div>
+                            <div class="stat-value"><span id="compressedSize">0</span> bits</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Compression Ratio</div>
+                            <div class="stat-value"><span id="compressionRatio">0</span>%</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Unique Characters</div>
+                            <div class="stat-value"><span id="uniqueChars">0</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Character Frequencies -->
+                <div class="result-section">
+                    <h2>📈 Character Frequencies</h2>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Character</th>
+                                    <th>Frequency</th>
+                                    <th>Percentage</th>
+                                    <th>Huffman Code</th>
+                                    <th>Bits (Freq × Code Length)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="frequencyTable">
+                                <tr>
+                                    <td colspan="5" class="empty-state">No data to display. Enter text and click Compress.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Information Box -->
+                <div class="info-box">
+                    <strong>💡 How Huffman Coding Works:</strong>
+                    <p>Huffman coding assigns shorter bit sequences to more frequent characters and longer sequences to less frequent ones. This reduces the overall data size for storage or transmission. The algorithm builds a binary tree based on character frequencies and generates optimal variable-length codes.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class HuffmanNode {
+            constructor(char, freq) {
+                this.char = char;
+                this.freq = freq;
+                this.left = null;
+                this.right = null;
+            }
+        }
+
+        class HuffmanCoding {
+            constructor(text) {
+                this.text = text;
+                this.codes = {};
+                this.frequencies = {};
+                this.bitsUsed = {};
+            }
+
+            buildFrequencyTable() {
+                for (let char of this.text) {
+                    this.frequencies[char] = (this.frequencies[char] || 0) + 1;
+                }
+            }
+
+            buildHuffmanTree() {
+                let heap = [];
+                
+                for (let char in this.frequencies) {
+                    heap.push(new HuffmanNode(char, this.frequencies[char]));
+                }
+
+                while (heap.length > 1) {
+                    heap.sort((a, b) => a.freq - b.freq);
+                    
+                    let left = heap.shift();
+                    let right = heap.shift();
+                    
+                    let parent = new HuffmanNode(null, left.freq + right.freq);
+                    parent.left = left;
+                    parent.right = right;
+                    
+                    heap.push(parent);
+                }
+
+                return heap[0];
+            }
+
+            generateCodes(node, code = '') {
+                if (!node) return;
+                
+                if (node.char !== null) {
+                    this.codes[node.char] = code || '0';
+                    this.bitsUsed[node.char] = (this.frequencies[node.char] || 0) * (code.length || 1);
+                    return;
+                }
+                
+                this.generateCodes(node.left, code + '0');
+                this.generateCodes(node.right, code + '1');
+            }
+
+            encode() {
+                this.buildFrequencyTable();
+                let root = this.buildHuffmanTree();
+                this.generateCodes(root);
+            }
+
+            getCompressedSize() {
+                let totalBits = 0;
+                for (let bits of Object.values(this.bitsUsed)) {
+                    totalBits += bits;
+                }
+                return totalBits;
+            }
+
+            getOriginalSize() {
+                return this.text.length * 8;
+            }
+        }
+
+        function compressEmail() {
+            const input = document.getElementById('emailInput').value;
+            
+            if (!input.trim()) {
+                alert('Please enter some text to compress');
+                return;
+            }
+
+            const huffman = new HuffmanCoding(input);
+            huffman.encode();
+
+            const originalSize = huffman.getOriginalSize();
+            const compressedSize = huffman.getCompressedSize();
+            const compressionRatio = ((1 - compressedSize / originalSize) * 100).toFixed(2);
+
+            // Update statistics
+            document.getElementById('originalSize').textContent = originalSize;
+            document.getElementById('compressedSize').textContent = compressedSize;
+            document.getElementById('compressionRatio').textContent = compressionRatio;
+            document.getElementById('uniqueChars').textContent = Object.keys(huffman.frequencies).length;
+
+            // Populate frequency table
+            const tableBody = document.getElementById('frequencyTable');
+            tableBody.innerHTML = '';
+
+            const sortedChars = Object.keys(huffman.frequencies).sort(
+                (a, b) => huffman.frequencies[b] - huffman.frequencies[a]
+            );
+
+            sortedChars.forEach(char => {
+                const freq = huffman.frequencies[char];
+                const percentage = ((freq / input.length) * 100).toFixed(2);
+                const code = huffman.codes[char];
+                const bits = huffman.bitsUsed[char];
+
+                const displayChar = char === ' ' ? '&lt;space&gt;' : (char === '\n' ? '&lt;newline&gt;' : char);
+
+                const row = `
+                    <tr>
+                        <td><span class="char-cell">${displayChar}</span></td>
+                        <td>${freq}</td>
+                        <td>${percentage}%</td>
+                        <td><span class="code-cell">${code}</span></td>
+                        <td><strong>${bits}</strong> bits</td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+
+            // Show results
+            document.getElementById('results').classList.add('active');
+        }
+
+        function clearAll() {
+            document.getElementById('emailInput').value = '';
+            document.getElementById('results').classList.remove('active');
+        }
+
+        // Allow Enter key to trigger compression (Ctrl+Enter)
+        document.getElementById('emailInput').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                compressEmail();
+            }
+        });
+    </script>
+</body>
+</html>
